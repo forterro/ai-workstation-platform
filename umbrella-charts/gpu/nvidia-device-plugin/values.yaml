@@ -19,3 +19,16 @@ nvidia-device-plugin:
                 operator: In
                 values:
                   - linux
+  # Time-slicing: advertise the single GPU twice so that two pods (for example an embedding engine
+  # and a chat engine) can share it. Slices share compute and do NOT isolate memory, so each vLLM
+  # must be capped with its own gpuMemoryUtilization. With one pod nothing changes.
+  config:
+    default: default
+    map:
+      default: |-
+        version: v1
+        sharing:
+          timeSlicing:
+            resources:
+              - name: nvidia.com/gpu
+                replicas: 2

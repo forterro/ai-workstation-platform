@@ -1,0 +1,11 @@
+{{- if .Values.openviking.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: openviking-config
+  labels:
+    app.kubernetes.io/name: openviking
+data:
+  ov.conf: |
+    {{- .Values.openviking.config | toPrettyJson | nindent 4 }}
+{{- end }}

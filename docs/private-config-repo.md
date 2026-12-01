@@ -38,6 +38,7 @@ config repo:
 | `ollama` | `ollama` | yes | `values/ollama.yaml` |
 | `vllm` | `ai-platform` | yes | `values/vllm.yaml` |
 | `litellm` | `litellm` | yes | `values/litellm.yaml` |
+| `openviking` | `openviking` | yes | `values/openviking.yaml` (optional module) |
 | `dcgm-exporter` | `dcgm-exporter` | no | (public defaults only) |
 | `nvidia-device-plugin` | `nvidia-device-plugin` | no | (public defaults only) |
 
@@ -101,6 +102,56 @@ saas:
 The public chart defaults (routing tiers, classifier type, keyword rules) are documented in
 [umbrella-charts/ai-platform/litellm/values.yaml](../umbrella-charts/ai-platform/litellm/values.yaml).
 The overlay only sets what is machine-specific.
+
+### `values/openviking.yaml` (optional module)
+
+[OpenViking](https://github.com/volcengine/OpenViking) is a context database that agents reach over
+MCP (`https://openviking.workstation.internal/mcp`). The module renders nothing when disabled, so
+create the overlay file in any case (the app reads it) and switch it on or off there:
+
+```yaml
+openviking:
+  enabled: true
+```
+
+It needs two models served by vLLM in the `ai-platform` namespace, with these exact model spec
+names because the public defaults address the engine services `vllm-bge-m3-engine-service` and
+`vllm-qwen3-8b-engine-service`: `bge-m3` (embeddings, served as `bge-m3`, 1024 dimensions) and
+`qwen3-8b` (summaries and memory extraction). Both engines share the GPU through the
+time-slicing configured in the `nvidia-device-plugin` chart, so cap each one with its own
+`gpuMemoryUtilization`:
+
+```yaml
+vllm-stack:
+  enabled: true
+  servingEngineSpec:
+    modelSpec:
+      - name: bge-m3
+        repository: vllm/vllm-openai
+        tag: latest
+        modelURL: BAAI/bge-m3
+        replicaCount: 1
+        requestGPU: 1
+        vllmConfig:
+          runner: pooling
+          convert: embed
+          gpuMemoryUtilization: 0.12
+          extraArgs: ["--served-model-name", "bge-m3"]
+      - name: qwen3-8b
+        repository: vllm/vllm-openai
+        tag: latest
+        modelURL: Qwen/Qwen3-8B-AWQ
+        replicaCount: 1
+        requestGPU: 1
+        vllmConfig:
+          maxModelLen: 32768
+          gpuMemoryUtilization: 0.45
+          extraArgs: ["--served-model-name", "qwen3-8b"]
+```
+
+The SOPS secret `openviking-env` (in `secrets/openviking/`, namespace `openviking`) must carry
+`OPENVIKING_ROOT_API_KEY`. The root key only manages accounts; create a user key through the Admin
+API and give that one to agents (a root key cannot read or write memories).
 
 ## 4. Secrets for AI apps
 

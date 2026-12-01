@@ -36,6 +36,7 @@ flagged `secrets` also get a companion `<app>-secrets` Application that deploys 
 | `ai-platform` | `vllm` | Local inference engine (vLLM), OpenAI-compatible endpoint |
 | `ai-platform` | `litellm` | OpenAI-compatible hybrid router (local tiers + optional SaaS escalation) |
 | `ai-apps` | `librechat` | Chat UI (LibreChat + MongoDB) fronting the serving layer; secrets via KSOPS |
+| `ai-apps` | `openviking` | Optional context database for agents (memory and project context over MCP), backed by vLLM embeddings and a small chat model; secrets via KSOPS |
 | `gpu` | `dcgm-exporter` | NVIDIA GPU metrics for Prometheus |
 | `gpu` | `nvidia-device-plugin` | Expose the NVIDIA GPU to the scheduler (GPU-PV on WSL2) |
 

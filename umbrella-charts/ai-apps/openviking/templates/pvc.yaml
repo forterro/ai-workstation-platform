@@ -1,0 +1,17 @@
+{{- if .Values.openviking.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: openviking-data
+  labels:
+    app.kubernetes.io/name: openviking
+spec:
+  accessModes:
+    - ReadWriteOnce
+  {{- with .Values.openviking.persistence.storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.openviking.persistence.size }}
+{{- end }}
