@@ -58,6 +58,13 @@ apps:
         jsonPointers:
           - /spec/componentSpecs/0/componentDef
           - /spec/componentSpecs/0/podUpdatePolicy
+  - name: openviking
+    namespace: openviking
+    chartPath: umbrella-charts/ai-apps/openviking
+    overlay: true
+    secrets: true
+    # Optional module: the overlay can set `openviking.enabled: false`, which renders the app empty.
+    allowEmpty: true
   - name: dcgm-exporter
     namespace: dcgm-exporter
     chartPath: umbrella-charts/gpu/dcgm-exporter

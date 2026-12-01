@@ -1,0 +1,15 @@
+{{- if .Values.openviking.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: openviking
+  labels:
+    app.kubernetes.io/name: openviking
+spec:
+  selector:
+    app.kubernetes.io/name: openviking
+  ports:
+    - name: http
+      port: {{ .Values.openviking.port }}
+      targetPort: http
+{{- end }}

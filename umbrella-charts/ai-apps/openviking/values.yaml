@@ -1,0 +1,77 @@
+# OpenViking (https://github.com/volcengine/OpenViking, AGPL-3.0): a context database that agents
+# reach over MCP (`/mcp`) or HTTP. Optional module: set `openviking.enabled: false` in the private
+# overlay (values/openviking.yaml) to render nothing.
+#
+# Models: embeddings and summaries come from vLLM engines in the ai-platform namespace. The model
+# specs `bge-m3` (embeddings) and `qwen3-8b` (summaries) must exist in the vllm overlay, see
+# docs/private-config-repo.md. The ov.conf below is rendered verbatim as JSON.
+#
+# Secret: the Secret named `secretName` (KSOPS, `secrets/openviking` in the private repo) must
+# provide OPENVIKING_ROOT_API_KEY. The root key only manages accounts; create a user key with the
+# Admin API for agents (a root key cannot read or write memories).
+
+openviking:
+  enabled: true
+  image:
+    repository: ghcr.io/volcengine/openviking
+    # renovate: datasource=docker depName=ghcr.io/volcengine/openviking
+    tag: v0.5.7
+    pullPolicy: IfNotPresent
+  port: 1933
+  secretName: openviking-env
+  persistence:
+    size: 20Gi
+    # Empty keeps the cluster default StorageClass (local-path).
+    storageClass: ""
+  # Single replica: the embedded vector store locks its workspace.
+  resources:
+    requests:
+      cpu: 250m
+      memory: 1Gi
+    limits:
+      memory: 4Gi
+  config:
+    log:
+      level: INFO
+      output: stdout
+    server:
+      host: 0.0.0.0
+      port: 1933
+      root_api_key: ${OPENVIKING_ROOT_API_KEY}
+    storage:
+      workspace: /app/.openviking/data
+      vectordb:
+        name: context
+        backend: local
+      agfs:
+        backend: local
+    embedding:
+      max_concurrent: 4
+      dense:
+        provider: openai
+        api_base: http://vllm-bge-m3-engine-service.ai-platform.svc.cluster.local/v1
+        api_key: local
+        model: bge-m3
+        dimension: 1024
+        input: text
+        encoding_format: float
+    vlm:
+      provider: openai
+      api_base: http://vllm-qwen3-8b-engine-service.ai-platform.svc.cluster.local/v1
+      api_key: local
+      model: qwen3-8b
+      temperature: 0.0
+      max_retries: 2
+      # One small model on a shared GPU: keep summarisation gentle.
+      max_concurrent: 4
+      # Qwen3 thinks by default; summaries do not need it.
+      extra_request_body:
+        chat_template_kwargs:
+          enable_thinking: false
+
+# Expose the HTTP API, MCP endpoint and web console through Traefik over TLS.
+ingressRoute:
+  enabled: true
+  host: openviking.workstation.internal
+  entryPoint: websecure
+  issuer: step-ca-acme

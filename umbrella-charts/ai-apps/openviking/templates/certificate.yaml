@@ -1,0 +1,18 @@
+{{- if .Values.openviking.enabled }}
+{{- with .Values.ingressRoute }}
+{{- if .enabled }}
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: openviking-tls
+spec:
+  secretName: openviking-tls
+  dnsNames:
+    - {{ .host }}
+  issuerRef:
+    name: {{ .issuer }}
+    kind: ClusterIssuer
+    group: cert-manager.io
+{{- end }}
+{{- end }}
+{{- end }}

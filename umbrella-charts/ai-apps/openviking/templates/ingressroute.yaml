@@ -1,0 +1,21 @@
+{{- if .Values.openviking.enabled }}
+{{- with .Values.ingressRoute }}
+{{- if .enabled }}
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: openviking
+spec:
+  entryPoints:
+    - {{ .entryPoint }}
+  routes:
+    - match: Host(`{{ .host }}`)
+      kind: Rule
+      services:
+        - name: openviking
+          port: {{ $.Values.openviking.port }}
+  tls:
+    secretName: openviking-tls
+{{- end }}
+{{- end }}
+{{- end }}
