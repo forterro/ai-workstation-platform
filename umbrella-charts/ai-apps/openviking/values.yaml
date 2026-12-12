@@ -15,7 +15,7 @@ openviking:
   image:
     repository: ghcr.io/volcengine/openviking
     # renovate: datasource=docker depName=ghcr.io/volcengine/openviking
-    tag: v0.5.7
+    tag: v0.5.8
     pullPolicy: IfNotPresent
   port: 1933
   secretName: openviking-env
